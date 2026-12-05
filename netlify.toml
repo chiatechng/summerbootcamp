@@ -1,16 +1,5 @@
 [build]
-  command = "echo Static site ready"
-  publish = "."
-
+ command = "node tools/build.cjs"
+ publish = "dist"
 [functions]
-  directory = "netlify/functions"
-
-[[redirects]]
-  from = "/api/portal"
-  to = "/.netlify/functions/portal-api"
-  status = 200
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+ directory = "netlify/functions"

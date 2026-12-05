@@ -1,0 +1,113 @@
+ï»¿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5a623">
+  <meta name="description" content="CHIATECH A-One Tutorial Centre portal for NERDC 2025 aligned First Term 2026/2027 lessons from JSS1 to SS3.">
+  <title>CHIATECH A-One Tutorial Centre | NERDC 2025 Lesson Portal</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="portal/icon-192.png">
+  <link rel="apple-touch-icon" href="portal/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css?v=20260707-1">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="brand-lockup" href="/" aria-label="CHIATECH A-One Tutorial Centre home">
+        <img class="brand-logo" src="portal/brand.webp" alt="ChiaTech logo">
+        <span class="brand-copy">
+          <h1>CHIATECH A-One Tutorial Centre</h1>
+          <span class="tagline">NERDC 2025 aligned lessons</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span id="sessionPill">Not logged in</span>
+        <button class="btn btn-green btn-sm hidden" id="installAppButton" type="button">Install App</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="top-nav" aria-label="Primary">
+    <button class="nav-btn is-active" type="button" data-view="home">Home</button>
+    <button class="nav-btn" type="button" data-view="register">Register</button>
+    <button class="nav-btn" type="button" data-view="dashboard">Dashboard</button>
+    <button class="nav-btn" type="button" data-view="admin">Enrolment admin</button>
+  </nav>
+
+  <main id="mainContent">
+    <section class="view is-active" id="homeView" aria-live="polite"></section>
+    <section class="view" id="registerView" aria-live="polite"></section>
+    <section class="view" id="dashboardView" aria-live="polite"></section>
+    <section class="view" id="adminView" aria-live="polite"></section>
+  </main>
+
+  <footer class="site-footer global-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo-row">
+            <img src="portal/brand.webp" alt="ChiaTech logo">
+
+          </div>
+          <p>Learn, know, do, and create success with ChiaTech's NERDC 2025 aligned learning library.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Portal</h4>
+          <ul>
+            <li><a href="#home" data-goto="home">Home</a></li>
+            <li><a href="#register" data-goto="register">Registration</a></li>
+            <li><a href="#dashboard" data-goto="dashboard">Learner Dashboard</a></li>
+            <li><a href="#admin" data-goto="admin">Admin Panel</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Learning</h4>
+          <ul>
+            <li>JSS1 to SS3</li>
+            <li>Weekly first-term lessons</li>
+            <li>Subject notes and schemes</li>
+            <li>CBT practice tests</li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+2347037689917">+234 703 768 9917</a></li>
+            <li><a href="mailto:chiatech01@gmail.com">chiatech01@gmail.com</a></li>
+            <li><a href="https://chiatechsolutions.com" target="_blank" rel="noopener">chiatechsolutions.com</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 ChiaTech Solutions & Resources Ltd. All rights reserved.</p>
+        <p>Powered by CHIATECH</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-overlay" id="globalModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="container" style="padding:2rem;color:#e8edf5">
+      CHIATECH A-One Tutorial Centre requires JavaScript to register, verify access codes, and open lessons.
+    </div>
+  </noscript>
+
+
+  <script src="js/curriculum-data.js?v=20260707-1"></script>
+  <script src="js/offline-db.js?v=20260707-1"></script>
+  <script src="js/sheet-api.js?v=20260707-1"></script>
+  <script src="js/pwa.js?v=20260707-1"></script>
+  <script src="js/app.js?v=20260707-1"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /**
- * ChiaTech Summer Bootcamp — Main Application
+ * ChiaTech A-One Tutorial Centre — Main Application
  * Single-Page App: Registration → Code Verification → Dashboard
  * v1.0.0
  */
@@ -30,6 +30,8 @@
 
   /* ═══════════ INIT ═══════════ */
   document.addEventListener("DOMContentLoaded", () => {
+    fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'catalog'})})
+      .then(r=>r.json()).then(data=>{if(data.ok && Number.isSafeInteger(data.settings?.tuition)){BOOTCAMP_CONFIG.pricePerSubject=data.settings.tuition;updateRegCost();}}).catch(()=>{});
     cacheEls();
     bindNav();
     bindGlobal();
@@ -183,62 +185,14 @@
     const pane = $("homeView");
     if (!pane) return;
 
-    const whatsappMessage = encodeURIComponent(
-      "Hello ChiaTech, I want to register for STEM classes and practical training."
-    );
-    const whatsappUrl = `https://wa.me/2347037689917?text=${whatsappMessage}`;
-
-    pane.innerHTML = `
-      <!-- HERO -->
-      <section class="hero" aria-labelledby="heroTitle">
-        <div class="hero-bg"></div>
-        <div class="hero-particles" aria-hidden="true" id="heroParticles"></div>
-        <div class="hero-content container">
-          <div class="hero-text">
-            <p class="eyebrow">NERDC 2025 Aligned</p>
-            <h2 id="heroTitle">
-              Nigeria's Smartest<br>
-              <span class="highlight">Summer Bootcamp</span>
-            </h2>
-            <p>Learn, know, do, and create success with First Term 2026/2027 lessons for JSS1-SS3. Weekly content drops, professional notes, and practice CBTs - all in one offline-ready portal.</p>
-            <div class="hero-badges">
-              <span class="badge"><span class="dot"></span> Learn</span>
-              <span class="badge"><span class="dot"></span> Know</span>
-              <span class="badge"><span class="dot"></span> Do</span>
-              <span class="badge"><span class="dot"></span> Create Success</span>
-              <span class="badge"><span class="dot"></span> JSS1-SS3 Coverage</span>
-              <span class="badge"><span class="dot"></span> WAEC, NECO, JAMB, BECE</span>
-              <span class="badge"><span class="dot"></span> Works Offline After Install</span>
-              <span class="badge"><span class="dot"></span> Total updates by selection</span>
-            </div>
-            <div class="hero-cta">
-              <button class="btn btn-primary btn-lg" data-goto="register" id="heroCTA">
-                Register Now
-              </button>
-              ${OfflineDB.isLoggedIn()
-                ? `<button class="btn btn-secondary btn-lg" data-goto="dashboard">Go to My Dashboard</button>`
-                : `<button class="btn btn-secondary btn-lg" id="heroCodeBtn">Enter Access Code</button>`}
-            </div>
-          </div>
-          <div class="hero-showcase" aria-label="Learn Know Do Create Success">
-            <img class="hero-main-art" src="assets/hero.PNG" alt="ChiaTech students learning with digital tools">
-            <div class="value-orbit value-learn">Learn</div>
-            <div class="value-orbit value-know">Know</div>
-            <div class="value-orbit value-do">Do</div>
-            <div class="value-orbit value-create">Create Success</div>
-          </div>
-          <div class="code-entry-card" id="homeCodeCard">
-            <p class="eyebrow" style="margin-bottom:0.5rem">Already Registered?</p>
-            <h3>Enter Your Access Code</h3>
-            <p style="font-size:0.875rem;color:var(--clr-txt-muted);margin:0.5rem 0 1.25rem">
-              You receive your code after payment is confirmed by ChiaTech.
-            </p>
-            <form id="codeEntryForm" novalidate>
+    pane.innerHTML = `<section class="section"><div class="container"><div class="card" style="max-width:540px;padding:2rem;margin:auto">
+      <p class="eyebrow">CHIATECH A-One</p><h2>Learner access</h2><p>Enter your centre-issued code to open your dashboard.</p>
+      <form id="codeEntryForm" novalidate>
               <div class="form-group">
                 <label class="form-label" for="codeInput">Access Code <span class="required">*</span></label>
                 <div class="code-input-row">
                   <input class="form-control" id="codeInput" type="text"
-                    placeholder="SUMMER-XXXXXX" maxlength="20" autocomplete="off" spellcheck="false" required>
+                    placeholder="Your access code" maxlength="20" autocomplete="off" spellcheck="false" required>
                   <button class="btn btn-primary" type="submit" id="codeSubmitBtn">Verify</button>
                 </div>
                 <p class="form-error" id="codeError"></p>
@@ -246,238 +200,7 @@
               <p style="font-size:0.75rem;color:var(--clr-txt-faint);text-align:center;margin-top:0.5rem">
                 Don't have a code? <button type="button" class="btn btn-ghost btn-sm" data-goto="register">Register</button>
               </p>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <!-- STATS -->
-      <section class="section section-alt">
-        <div class="container">
-          <div class="stats-row">
-            <div class="stat-card">
-              <div class="stat-value">6</div>
-              <p>Classes<br>JSS1 to SS3</p>
-            </div>
-            <div class="stat-card">
-              <div class="stat-value green">30+</div>
-              <p>Subjects<br>NERDC 2025 aligned</p>
-            </div>
-            <div class="stat-card">
-              <div class="stat-value">12</div>
-              <p>Weeks of<br>First Term content</p>
-            </div>
-            <div class="stat-card">
-              <div class="stat-value green">PWA</div>
-              <p>Offline-ready<br>after first visit</p>
-            </div>
-          </div>
-
-          <div class="section-title">
-            <p class="eyebrow">Why ChiaTech Bootcamp?</p>
-            <h2>Everything a Nigerian Student Needs</h2>
-            <p>Professionally prepared by ChiaTech's curriculum team, aligned to NERDC 2025 and the latest WAEC/JAMB syllabuses.</p>
-          </div>
-          <div class="feature-grid">
-            <div class="feature-card">
-              <div class="feature-icon gold">WK</div>
-              <h3>Weekly Sequential Drops</h3>
-              <p>Lessons unlock week by week, just like school. No cramming everything at once - structured learning that works.</p>
-            </div>
-            <div class="feature-card">
-              <div class="feature-icon green">DL</div>
-              <h3>Downloadable Notes & Schemes</h3>
-              <p>ChiaTech-branded, professionally formatted PDF notes and schemes of work. Download by class and subject.</p>
-            </div>
-            <div class="feature-card">
-              <div class="feature-icon gold">OFF</div>
-              <h3>Works Offline</h3>
-              <p>Install the portal once and access your lessons even without internet. Your progress is saved automatically.</p>
-            </div>
-            <div class="feature-card">
-              <div class="feature-icon green">CBT</div>
-              <h3>Practice CBT Questions</h3>
-              <p>Subject-specific objective questions in WAEC/NECO/JAMB/BECE style, with instant corrections and explanations.</p>
-            </div>
-            <div class="feature-card">
-              <div class="feature-icon gold">EX</div>
-              <h3>All Exam Bodies Covered</h3>
-              <p>JSS3: BECE. SS3: WAEC, NECO, JAMB, and NABTEB. Content tuned to what examiners actually set.</p>
-            </div>
-            <div class="feature-card">
-              <div class="feature-icon green">SEC</div>
-              <h3>Secure & Private</h3>
-              <p>Your access code is unique to you. Device-change confirmation via email keeps your account safe.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- LIVE CLASSES ADVERT -->
-      <section class="section promo-band" aria-labelledby="liveClassesTitle">
-        <div class="container promo-layout">
-          <div class="promo-copy">
-            <p class="eyebrow">Registration & Classes Now Open</p>
-            <h2 id="liveClassesTitle">Online and physical STEM classes for serious learners</h2>
-            <p>
-              Join ChiaTech's tested and trusted tutors for focused school lessons, exam preparation,
-              and practical technology training led by Engr. Chia S.K. - a seasoned STEM expert,
-              coach, researcher, developer, programmer, and engineer.
-            </p>
-            <div class="promo-actions">
-              <button class="btn btn-primary btn-lg pulse" data-goto="register">Register for Classes</button>
-              <a class="btn btn-green btn-lg" href="${whatsappUrl}" target="_blank" rel="noopener">Chat on WhatsApp</a>
-            </div>
-          </div>
-          <div class="promo-schedule" aria-label="Class schedule and services">
-            <div class="schedule-row">
-              <span>Learning Mode</span>
-              <strong>Online + Physical Classes</strong>
-            </div>
-            <div class="schedule-row">
-              <span>Opening Days</span>
-              <strong>Monday to Saturday</strong>
-            </div>
-            <div class="schedule-row">
-              <span>Daily Time</span>
-              <strong>8:00 AM - 6:00 PM</strong>
-            </div>
-            <div class="schedule-row">
-              <span>Training Level</span>
-              <strong>Beginner to Advanced</strong>
-            </div>
-          </div>
-        </div>
-        <div class="container service-strip" aria-label="Available practical training and solutions">
-          <span>Programming</span>
-          <span>Web Development</span>
-          <span>App Development</span>
-          <span>Cybersecurity</span>
-          <span>Data Science</span>
-          <span>AI & ML</span>
-          <span>Electrical/Electronic</span>
-          <span>Solar Solutions</span>
-          <span>Academic Research</span>
-          <span>Data Analysis</span>
-          <span>Engineering</span>
-        </div>
-      </section>
-
-      <!-- CHIATECH PRODUCTS -->
-      <section class="section section-alt product-promo" aria-labelledby="productsTitle">
-        <div class="container">
-          <div class="section-title">
-            <p class="eyebrow">More ChiaTech Products</p>
-            <h2 id="productsTitle">Short, powerful tools for smarter learning</h2>
-            <p>Explore our connected learning products for CBT practice, WAEC electrical preparation, and chemistry practical mastery.</p>
-          </div>
-          <div class="product-grid">
-            <a class="product-card" href="https://cbt.chiatechsolutions.com/" target="_blank" rel="noopener">
-              <span class="product-icon">CBT</span>
-              <strong>ChiaTech CBT</strong>
-              <p>Smart objective practice, timed tests, instant scoring, and exam readiness for schools and learners.</p>
-              <span class="product-link">Open cbt.chiatechsolutions.com</span>
-            </a>
-            <a class="product-card" href="https://waecelectrical.chiatechsolutions.com/" target="_blank" rel="noopener">
-              <span class="product-icon">ELEC</span>
-              <strong>WAEC Electrical</strong>
-              <p>Electrical installation theory, practical guides, project preparation, and WAEC/NABTEB revision support.</p>
-              <span class="product-link">Open waecelectrical.chiatechsolutions.com</span>
-            </a>
-            <a class="product-card" href="https://chempractical.chiatechsolutions.com/" target="_blank" rel="noopener">
-              <span class="product-icon">CHEM</span>
-              <strong>Chemistry Practical</strong>
-              <p>Practical chemistry support for experiments, observations, calculations, reports, and exam confidence.</p>
-              <span class="product-link">Open chempractical.chiatechsolutions.com</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- WHATSAPP CONTACT -->
-      <section class="section whatsapp-section" aria-labelledby="whatsappTitle">
-        <div class="container whatsapp-layout">
-          <div>
-            <p class="eyebrow">WhatsApp Product Description</p>
-            <h2 id="whatsappTitle">Learn, Know, Do & Create with ChiaTech</h2>
-            <p>
-              ChiaTech Solutions offers online and physical STEM lessons, exam-focused school support,
-              beginner-to-advanced practical ICT training, and professional solutions in engineering,
-              solar, data analysis, research, and digital systems.
-            </p>
-          </div>
-          <div class="contact-card">
-            <a class="btn btn-green btn-full" href="${whatsappUrl}" target="_blank" rel="noopener">Send WhatsApp Message</a>
-            <a class="contact-link" href="tel:+2347037689917">Call: +234 703 768 9917</a>
-            <a class="contact-link" href="mailto:chiatech01@gmail.com">Email: chiatech01@gmail.com</a>
-            <a class="contact-link" href="https://stemclass.chiatechsolutions.com/" target="_blank" rel="noopener">Portal: stemclass.chiatechsolutions.com</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- HOW IT WORKS -->
-      <section class="section">
-        <div class="container">
-          <div class="section-title">
-            <p class="eyebrow">How It Works</p>
-            <h2>Simple 4-Step Process</h2>
-          </div>
-          <div class="feature-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-            ${["Register your details and select your class and subjects",
-               "Select subjects and review your total before payment",
-               "Receive your unique Access Code via WhatsApp or email within 24 hours",
-               "Log in, access your weekly lessons, download notes, and practice CBT"
-              ].map((txt, i) => `
-              <div class="feature-card" style="text-align:center">
-                <div style="width:56px;height:56px;border-radius:50%;background:var(--grad-gold);display:flex;align-items:center;justify-content:center;margin:0 auto var(--sp-4);font-family:var(--ff-head);font-size:1.5rem;font-weight:900;color:#000">${i+1}</div>
-                <p style="color:var(--clr-txt-muted);font-size:var(--fs-sm);line-height:1.6">${txt}</p>
-              </div>`).join("")}
-          </div>
-          <div style="text-align:center;margin-top:3rem">
-            <button class="btn btn-primary btn-lg pulse" data-goto="register">Start Registration</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- FOOTER -->
-      <footer class="site-footer">
-        <div class="container">
-          <div class="footer-grid">
-            <div class="footer-brand">
-              <img src="chiatech-logo.png" alt="ChiaTech" onerror="this.style.display='none'">
-              <p>ChiaTech Solutions & Resources Ltd - Abuja's leading educational technology and digital solutions company.</p>
-            </div>
-            <div class="footer-col">
-              <h4>Bootcamp</h4>
-              <ul>
-                <li><a href="#register" data-goto="register">Register</a></li>
-                <li><a href="#dashboard" data-goto="dashboard">Dashboard</a></li>
-                <li><a href="#admin" data-goto="admin">Admin Panel</a></li>
-              </ul>
-            </div>
-            <div class="footer-col">
-              <h4>Classes</h4>
-              <ul>
-                ${CURRICULUM.classes.map(c => `<li><a href="#">${c.name}</a></li>`).join("")}
-              </ul>
-            </div>
-            <div class="footer-col">
-              <h4>Contact</h4>
-              <ul>
-                <li><a href="tel:+2347037689917">+234 703 768 9917</a></li>
-                <li><a href="mailto:chiatech01@gmail.com">chiatech01@gmail.com</a></li>
-                <li><a href="https://chiatechsolutions.com" target="_blank" rel="noopener">chiatechsolutions.com</a></li>
-              </ul>
-            </div>
-          </div>
-          <div class="footer-bottom">
-            <p>&copy; ${new Date().getFullYear()} ChiaTech Solutions & Resources Ltd. All rights reserved.</p>
-            <p>Powered by Google Apps Script + PWA Technology</p>
-          </div>
-        </div>
-      </footer>
-    `;
-
+            </form><p><a href="/">Browse the learning library →</a></p></div></div></section>`;
     // Bind code entry form
     const form = $("codeEntryForm");
     if (form) form.addEventListener("submit", onCodeEntry);
@@ -487,16 +210,7 @@
       btn.addEventListener("click", () => showView(btn.dataset.goto))
     );
 
-    const heroCodeBtn = $("heroCodeBtn");
-    if (heroCodeBtn) {
-      heroCodeBtn.addEventListener("click", () => {
-        $("homeCodeCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        setTimeout(() => $("codeInput")?.focus(), 350);
-      });
-    }
 
-    // Animated particles
-    spawnParticles("heroParticles", 18);
   }
 
   /* ════════════════════════════════════════════════════════
@@ -516,7 +230,7 @@
           <div>
             <p class="eyebrow">Step 1 of 3</p>
             <h2 style="font-family:var(--ff-head);font-size:clamp(1.75rem,3vw,2.25rem);font-weight:800;margin-bottom:0.5rem">
-              Summer Bootcamp Registration
+              A-One Tutorial Centre Registration
             </h2>
             <p style="color:var(--clr-txt-muted);margin-bottom:2rem;font-size:0.9rem">
               Fill in your details below. After submitting, make payment and ChiaTech will send your Access Code within 24 hours.
@@ -645,7 +359,7 @@
     if (!badge || !amt) return;
     if (checked > 0) {
       badge.style.display = "block";
-      amt.innerHTML = "&#8358;" + (checked * 2500).toLocaleString() + "/month";
+      amt.innerHTML = "&#8358;" + (checked * BOOTCAMP_CONFIG.pricePerSubject).toLocaleString() + "/month";
     } else {
       badge.style.display = "none";
       amt.textContent = "";
@@ -1172,155 +886,13 @@
   }
 
   /* ─── Practice CBT Tab ─── */
-  function renderPracticeTab(container, subjects) {
-    const student = OfflineDB.getStudent();
-    if (!S.selectedSubject) S.selectedSubject = subjects[0]?.id || "";
-
-    const questions = CURRICULUM.getQuestionsForSubjectAndClass(S.selectedSubject, student.classLevel);
-
-    container.innerHTML = `
-      <p class="eyebrow">🎯 Practice CBT</p>
-      <h2 style="font-family:var(--ff-head);font-weight:800;font-size:1.5rem;margin-bottom:0.75rem">
-        Objective Practice Questions
-      </h2>
-      <div class="subject-tabs" id="cbtSubjTabs" style="margin-bottom:1.5rem">
-        ${subjects.map(s => `<button class="subject-tab ${s.id === S.selectedSubject ? "is-active" : ""}" data-subj="${s.id}">${subjectIcon(s)} ${s.shortTitle}</button>`).join("")}
-      </div>
-      <div id="cbtContent">
-        ${questions.length
-          ? renderCBT(questions, student.classLevel)
-          : `<div class="empty-state"><div class="icon">🎯</div><h3>No Questions Yet</h3>
-              <p>Practice questions for this subject and class will appear here. Coming soon.</p></div>`}
-      </div>
-    `;
-
-    container.querySelectorAll("#cbtSubjTabs .subject-tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        S.selectedSubject = btn.dataset.subj;
-        container.querySelectorAll("#cbtSubjTabs .subject-tab").forEach(b => b.classList.remove("is-active"));
-        btn.classList.add("is-active");
-        const qs = CURRICULUM.getQuestionsForSubjectAndClass(S.selectedSubject, student.classLevel);
-        $("cbtContent").innerHTML = qs.length
-          ? renderCBT(qs, student.classLevel)
-          : `<div class="empty-state"><div class="icon">🎯</div><h3>No Questions Yet</h3><p>Coming soon for this subject.</p></div>`;
-        bindCBTEvents($("cbtContent"));
-      });
-    });
-
-    bindCBTEvents(container);
-  }
-
-  function renderCBT(questions, classId) {
-    return `
-      <div class="cbt-shell" style="max-width:100%;padding:0">
-        <div class="cbt-header">
-          <div class="cbt-progress">
-            <span id="cbtQCount">Question 1 of ${questions.length}</span>
-          </div>
-          <button class="btn btn-ghost btn-sm" id="cbtRestartBtn">🔄 Restart</button>
-        </div>
-        <div id="cbtQuestionArea"></div>
-        <div style="display:flex;gap:0.75rem;flex-wrap:wrap" id="cbtNavRow">
-          <button class="btn btn-ghost" id="cbtPrevBtn" disabled>← Previous</button>
-          <button class="btn btn-primary" id="cbtNextBtn">Next →</button>
-          <button class="btn btn-green hidden" id="cbtSubmitBtn">Submit Practice</button>
-        </div>
-        <div id="cbtScoreArea" class="hidden" style="margin-top:1.5rem;padding:2rem;background:var(--clr-bg-card);border:1px solid var(--clr-border);border-radius:var(--r-xl);text-align:center">
-          <div style="font-size:3rem;margin-bottom:1rem">🏆</div>
-          <h3 style="font-family:var(--ff-head);font-size:1.5rem;font-weight:800;margin-bottom:0.5rem" id="cbtScoreTitle"></h3>
-          <p id="cbtScoreDetail" style="color:var(--clr-txt-muted)"></p>
-          <button class="btn btn-primary" id="cbtRetryBtn" style="margin-top:1rem">Try Again</button>
-        </div>
-      </div>
-      <div id="hiddenQs" style="display:none" data-questions='${JSON.stringify(questions)}'></div>
-    `;
-  }
-
-  function bindCBTEvents(container) {
-    const hidden = container.querySelector("#hiddenQs");
-    if (!hidden) return;
-    let questions, current, answers, submitted;
-    try { questions = JSON.parse(hidden.dataset.questions); } catch (_) { return; }
-    current   = 0;
-    answers   = {};
-    submitted = false;
-
-    function showQuestion(idx) {
-      const q = questions[idx];
-      const area = $("cbtQuestionArea");
-      if (!area) return;
-      area.innerHTML = `
-        <div class="question-card">
-          <div class="question-stem">${idx+1}. ${q.stem}</div>
-          <div class="options-list">
-            ${q.options.map((opt, i) => {
-              let cls = "";
-              if (submitted) {
-                if (i === q.answerIndex) cls = "correct";
-                else if (answers[q.id] === i) cls = "wrong";
-              }
-              return `
-                <label class="option-label ${cls}" for="opt_${q.id}_${i}">
-                  <input type="radio" id="opt_${q.id}_${i}" name="opt_${q.id}"
-                    value="${i}" ${answers[q.id] === i ? "checked" : ""} ${submitted ? "disabled" : ""}>
-                  <strong style="flex-shrink:0;width:24px">${["A","B","C","D"][i]}.</strong> ${opt}
-                </label>`;
-            }).join("")}
-          </div>
-          ${submitted && q.explanation ? `<div class="explanation visible">💡 ${q.explanation}</div>` : ""}
-        </div>
-      `;
-      // Record answer
-      if (!submitted) {
-        area.querySelectorAll("input[type=radio]").forEach(r => {
-          r.addEventListener("change", () => { answers[q.id] = parseInt(r.value); });
-        });
-      }
-      if ($("cbtQCount")) $("cbtQCount").textContent = `Question ${idx+1} of ${questions.length}`;
-      if ($("cbtPrevBtn")) $("cbtPrevBtn").disabled = idx === 0;
-      const isLast = idx === questions.length - 1;
-      if ($("cbtNextBtn")) $("cbtNextBtn").classList.toggle("hidden", isLast && !submitted);
-      if ($("cbtSubmitBtn")) $("cbtSubmitBtn").classList.toggle("hidden", !isLast || submitted);
-    }
-
-    function doSubmit() {
-      submitted = true;
-      const score = questions.reduce((acc, q) => acc + (answers[q.id] === q.answerIndex ? 1 : 0), 0);
-      showQuestion(current);
-      const scoreArea = $("cbtScoreArea");
-      if (scoreArea) {
-        scoreArea.classList.remove("hidden");
-        const pct = Math.round((score / questions.length) * 100);
-        $("cbtScoreTitle").textContent = `${score} / ${questions.length} — ${pct}%`;
-        $("cbtScoreDetail").textContent = pct >= 70
-          ? "Excellent! You are well prepared for this topic."
-          : pct >= 50
-          ? "Good effort! Review the questions you got wrong."
-          : "Keep studying! Re-read your lesson notes and try again.";
-      }
-    }
-
-    container.addEventListener("click", e => {
-      if (e.target.id === "cbtNextBtn" || e.target.closest("#cbtNextBtn")) {
-        if (current < questions.length - 1) { current++; showQuestion(current); }
-      }
-      if (e.target.id === "cbtPrevBtn" || e.target.closest("#cbtPrevBtn")) {
-        if (current > 0) { current--; showQuestion(current); }
-      }
-      if (e.target.id === "cbtSubmitBtn" || e.target.closest("#cbtSubmitBtn")) { doSubmit(); }
-      if (e.target.id === "cbtRetryBtn" || e.target.closest("#cbtRetryBtn")) {
-        answers = {}; submitted = false; current = 0;
-        $("cbtScoreArea")?.classList.add("hidden");
-        showQuestion(0);
-      }
-      if (e.target.id === "cbtRestartBtn" || e.target.closest("#cbtRestartBtn")) {
-        answers = {}; submitted = false; current = 0;
-        $("cbtScoreArea")?.classList.add("hidden");
-        showQuestion(0);
-      }
-    });
-
-    showQuestion(0);
+  function renderPracticeTab(container) {
+    const classId = CURRICULUM.normalizeClassId(OfflineDB.getStudent()?.classLevel);
+    const level = classId.toUpperCase().replace("SSS", "SS");
+    container.innerHTML = `<div class="card"><p class="eyebrow">CBT practice</p>
+      <h2>Practise by subject</h2>
+      <p>Select a subject and take a scored set. Review each answer with its worked explanation.</p>
+      <a class="btn btn-primary" href="/?level=${encodeURIComponent(level)}&amp;format=CBT#library">Open class practice →</a></div>`;
   }
 
   /* ─── Profile Tab ─── */
@@ -1354,7 +926,7 @@
         </div>
         <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap">
           <button class="btn btn-danger" id="profileLogout">🚪 Logout</button>
-          <button class="btn btn-ghost" onclick="navigator.share && navigator.share({title:'ChiaTech Summer Bootcamp',url:location.href})">
+          <button class="btn btn-ghost" onclick="navigator.share && navigator.share({title:'ChiaTech A-One Tutorial Centre',url:location.href})">
             📤 Share Portal
           </button>
         </div>
@@ -1400,7 +972,7 @@
         <div class="admin-header">
           <div>
             <p class="eyebrow">🛠 Admin Console</p>
-            <h2 style="font-family:var(--ff-head);font-weight:800;font-size:1.5rem">Summer Bootcamp Manager</h2>
+            <h2 style="font-family:var(--ff-head);font-weight:800;font-size:1.5rem">A-One Tutorial Centre Manager</h2>
           </div>
           <div style="display:flex;gap:0.75rem;align-items:center">
             <button class="btn btn-ghost btn-sm" id="adminRefreshBtn">🔄 Refresh</button>
@@ -1800,7 +1372,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="scCode">Access Code to Send <span class="required">*</span></label>
-            <input class="form-control" id="scCode" type="text" placeholder="e.g. SUMMER-2026-ABC123" style="text-transform:uppercase;letter-spacing:0.05em" required>
+            <input class="form-control" id="scCode" type="text" placeholder="e.g. AONE-ABC123" style="text-transform:uppercase;letter-spacing:0.05em" required>
             <p class="form-hint">A unique code for this student. Or click below to auto-generate one.</p>
           </div>
           <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem">
@@ -1813,7 +1385,7 @@
     `;
 
     $("genCodeBtn")?.addEventListener("click", () => {
-      const code = "SUMMER-2026-" + Math.random().toString(36).slice(2,8).toUpperCase();
+      const code = "AONE-" + Math.random().toString(36).slice(2,8).toUpperCase();
       $("scCode").value = code;
     });
 
@@ -1960,7 +1532,7 @@
           </p>
           <div style="background:rgba(245,166,35,0.07);border:1px solid rgba(245,166,35,0.2);border-radius:var(--r-md);padding:1rem;margin-bottom:1.5rem;font-size:0.875rem;text-align:left">
             <strong style="color:var(--clr-gold)">Next Steps:</strong><br>
-            1. Make payment (&#8358;${(subjects.length * 2500).toLocaleString()}/month for ${subjects.length} subject${subjects.length > 1 ? "s" : ""})<br>
+            1. Make payment (&#8358;${(subjects.length * BOOTCAMP_CONFIG.pricePerSubject).toLocaleString()}/month for ${subjects.length} subject${subjects.length > 1 ? "s" : ""})<br>
             2. Contact ChiaTech: +234 703 768 9917 or chiatech01@gmail.com<br>
             3. Receive your Access Code and return to enter it on the Home page
           </div>

@@ -64,8 +64,7 @@ exports.handler = async function handler(event) {
     } catch (error) {
       data = {
         ok: false,
-        message: "Apps Script returned a non-JSON response. Redeploy the backend Web App with access set to Anyone.",
-        raw: text.slice(0, 300)
+        message: "Apps Script returned a non-JSON response. Redeploy the backend Web App with access set to Anyone."
       };
     }
 
@@ -73,8 +72,7 @@ exports.handler = async function handler(event) {
   } catch (error) {
     return response(502, {
       ok: false,
-      message: "Unable to reach Apps Script from Netlify. Check the private backend deployment URL.",
-      detail: error.message
+      message: "Unable to reach Apps Script from Netlify. Check the private backend deployment URL."
     });
   }
 };

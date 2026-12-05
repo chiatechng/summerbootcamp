@@ -1,2 +1,3 @@
-﻿/api/portal /.netlify/functions/portal-api 200
-/* /index.html 200
+/api/portal /.netlify/functions/portal-api 200
+/api/library /.netlify/functions/library 200
+/admin /admin/index.html 200
