@@ -45,6 +45,7 @@
     if (hash === "register") { showView("register"); return; }
 
     if (OfflineDB.isLoggedIn()) {
+      scheduleExpiry();
       S.student = OfflineDB.getStudent();
       S.code    = OfflineDB.getCode();
       S.selectedClass   = S.student.classLevel || "";
@@ -69,6 +70,7 @@
 
   /* ═══════════ NAVIGATION ═══════════ */
   function showView(viewId) {
+    if(viewId==="dashboard" && new URLSearchParams(location.search).has("download")) S.dashTab="downloads";
     S.view = viewId;
     el.views.forEach(v => v.classList.toggle("is-active", v.id === viewId + "View"));
     el.navBtns.forEach(b => b.classList.toggle("is-active", b.dataset.view === viewId));
@@ -220,7 +222,7 @@
     const pane = $("registerView");
     if (!pane) return;
 
-    const classes = CURRICULUM.classes;
+    const classes = [...CURRICULUM.classes, {id:"college",name:"College",exam:"College STEM Series"}];
     const subjectsByClass = {};
     classes.forEach(c => { subjectsByClass[c.id] = CURRICULUM.getSubjectsForClass(c.id); });
 
@@ -321,7 +323,7 @@
         const group = $("subjectsGroup");
         const box = $("subjectCheckboxes");
         if (!cid || !group || !box) return;
-        const subjects = CURRICULUM.getSubjectsForClass(cid);
+        const subjects = cid==="college" ? [{id:"college-stem",title:"College STEM Series",shortTitle:"College STEM Series"}] : CURRICULUM.getSubjectsForClass(cid);
         group.style.display = "block";
         box.innerHTML = subjects.map(sub => {
           const info = subjectCardInfo(sub);
@@ -439,6 +441,7 @@
   }
 
   function renderDashTab(subjects, subjectTabsHTML) {
+    if(!OfflineDB.isLoggedIn()){showView("home");return;}
     const container = $("dashTabContent");
     if (!container) return;
 
@@ -721,6 +724,44 @@
   }
 
   /* ─── Downloads Tab ─── */
+  async function classRequest(action, id) {
+    const response=await fetch("/api/library",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action,id,code:OfflineDB.getCode(),deviceId:OfflineDB.getDeviceId()})});
+    const result=await response.json();
+    if(!response.ok || !result.ok)throw Error(result.message||"Download unavailable.");
+    return result;
+  }
+
+  async function renderClassFiles(section) {
+    section.textContent="Checking your class subscription…";
+    try{
+      const result=await classRequest("classDownloads");
+      const heading=document.createElement("h3");
+      heading.textContent="Class subscription downloads";
+      const status=document.createElement("p");
+      status.textContent="Active until "+new Date(result.expiresAt).toLocaleString()+". All priced downloads for your registered class are included.";
+      section.replaceChildren(heading,status);
+      const requested=new URLSearchParams(location.search).get("download");
+      if(requested && !result.records.some(r=>r.id===requested))status.append(" The requested file is unavailable for this class.");
+      const ordered=result.records.slice().sort((a,b)=>Number(b.id===requested)-Number(a.id===requested));
+      if(!ordered.length)section.append("No priced files have been published for your class.");
+      for(const record of ordered){
+        const button=document.createElement("button");button.className="btn btn-primary";button.textContent="Download "+record.title;
+        button.onclick=async()=>{
+          button.disabled=true;
+          try{
+            const file=await classRequest("download",record.id);
+            const bytes=Uint8Array.from(atob(file.raw),c=>c.charCodeAt(0));
+            const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+            const a=document.createElement("a");a.href=url;a.download=file.name;a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),60000);
+          }catch(error){status.textContent=error.message}finally{button.disabled=false}
+        };
+        section.append(button);
+      }
+    }catch(error){section.textContent=error.message}
+  }
+
   function renderDownloadsTab(container, subjects) {
     const student = OfflineDB.getStudent();
 
@@ -733,6 +774,7 @@
       <p style="color:var(--clr-txt-muted);font-size:0.875rem;margin-bottom:1.5rem">
         Download professionally formatted schemes of work and lesson notes for your subjects.
       </p>
+      <section id="classFiles" aria-live="polite"></section>
       <div class="subject-tabs" id="dlSubjTabs">
         <button class="subject-tab is-active" data-subj="all">All Subjects</button>
         ${subjects.map(s => `<button class="subject-tab" data-subj="${s.id}">${subjectIcon(s)} ${s.shortTitle}</button>`).join("")}
@@ -741,6 +783,7 @@
         ${renderDownloadCards(cached, subjects, "all")}
       </div>
     `;
+    renderClassFiles(container.querySelector("#classFiles"));
 
     container.querySelectorAll("#dlSubjTabs .subject-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1434,23 +1477,36 @@
     const res = await SheetAPI.verifyCode({ code: codeRaw, deviceId: OfflineDB.getDeviceId() });
     btn.classList.remove("loading"); btn.disabled = false;
 
+    if (res.requiresDeviceConfirmation) { showDeviceConfirmModal(codeRaw,res); return; }
     if (!res.ok) {
       if (errEl) { errEl.textContent = res.message || "Invalid code. Check your code and try again."; errEl.classList.add("visible"); }
       return;
     }
 
-    // Check device
-    if (res.requiresDeviceConfirmation) {
-      showDeviceConfirmModal(codeRaw, res);
-      return;
-    }
 
-    // All good — save session
+
+    // The enrolment service supplies the authoritative expiry.
     finalizeLogin(codeRaw, res.student);
   }
 
+  let expiryTimer;
+  function scheduleExpiry() {
+    clearTimeout(expiryTimer);
+    const remaining=Date.parse(OfflineDB.getStudent()?.expiresAt)-Date.now();
+    if(!Number.isFinite(remaining))return;
+    if(remaining<=0){
+      OfflineDB.clearSession();
+      S.student=null;S.code="";S.downloads=[];S.weekContent=[];
+      if(S.view==="dashboard"){showView("home");showToast("Your subscription has ended. Contact the centre to renew.","info");}
+      return;
+    }
+    expiryTimer=setTimeout(scheduleExpiry,Math.min(remaining,2147483647));
+  }
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleExpiry()});
   function finalizeLogin(code, student) {
+    if (!(Date.parse(student?.expiresAt)>Date.now())) {showToast("Subscription verification is required. Contact the centre.", "error");return;}
     OfflineDB.saveSession(code, student);
+    scheduleExpiry();
     S.code    = code;
     S.student = student;
     S.selectedClass   = student.classLevel || "";
@@ -1469,9 +1525,7 @@
           <br><br>
           Check your email and click the confirmation link, then click <strong>Continue</strong> below.
         </p>
-        <p style="font-size:0.75rem;color:var(--clr-txt-faint);margin-bottom:1.5rem">
-          Token: <code style="color:var(--clr-gold)">${verifyRes.deviceToken || "—"}</code>
-        </p>
+
         <div style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center">
           <button class="btn btn-primary" id="deviceConfirmContinue">✅ I've confirmed — Continue</button>
           <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -1479,7 +1533,7 @@
       </div>
     `);
     $("deviceConfirmContinue")?.addEventListener("click", async () => {
-      const res = await SheetAPI.confirmDevice({ code, deviceId: OfflineDB.getDeviceId(), token: verifyRes.deviceToken });
+      const res = await SheetAPI.checkDevice({ code, deviceId: OfflineDB.getDeviceId() });
       if (res.ok) {
         closeModal();
         finalizeLogin(code, res.student || verifyRes.student);

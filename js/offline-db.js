@@ -113,7 +113,7 @@
   /* ─── Session helpers ─── */
   function getStudent() { return read(KEYS.studentProfile, null); }
   function getCode()    { return read(KEYS.accessCode, null); }
-  function isLoggedIn() { return !!getCode() && !!getStudent(); }
+  function isLoggedIn() { return !!getCode() && Date.parse(getStudent()?.expiresAt)>Date.now(); }
   function getAdminToken() { return read(KEYS.adminToken, null); }
   function isAdmin()    { return !!getAdminToken(); }
 

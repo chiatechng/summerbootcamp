@@ -1,6 +1,12 @@
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
-function saved(){try{return JSON.parse(localStorage.getItem('aone-catalog')||'{}')}catch{return {}}}
+function saved(){
+ try{
+  const data=JSON.parse(localStorage.getItem('aone-catalog')||'{}');
+  for(const r of data.records||[]){if(Number(r.price)>0){r.hasDownload=Boolean(r.hasDownload||r.url);delete r.url;delete r.fileId}}
+  localStorage.setItem('aone-catalog',JSON.stringify(data));return data;
+ }catch{return {}}
+}
 export async function api(action,data={}){
  const r=await fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store'});
  if(!(r.headers.get('content-type')||'').includes('application/json'))throw Error('The publishing service is unavailable.');
@@ -21,7 +27,11 @@ async function load(){const turn=++generation;const current=level;$('tuition').t
 function list(){const value=id=>$(id).value;visible=rows.filter(r=>(value('subject')==='All subjects'||r.subject===value('subject'))&&(value('term')==='All'||r.term===+value('term'))&&(value('week')==='All'||r.week===+value('week'))&&(value('board')==='All boards'||r.board===value('board'))&&(value('kind')==='All formats'||r.kind===value('kind'))).sort((a,b)=>(a.kind==='Scheme')-(b.kind==='Scheme')||a.term-b.term||a.week-b.week);
  $('practice').hidden=!visible.some(r=>r.kind==='CBT');$('practice').onclick=practice;
  $('resultStatus').textContent=visible.length?visible.length+' resources · '+level:'No published resources for this selection.';$('results').replaceChildren(...visible.slice(0,count).map(r=>{const b=el('button',null,'row');b.append(el('span',[r.subject,r.kind,(group===2?'Semester ':'Term ')+r.term,'Week '+r.week].join(' · '),'meta'),el('b',r.title+'  ↗'));b.onclick=()=>read(r);return b}));$('more').hidden=count>=visible.length}
-function read(r){const box=$('reading');box.replaceChildren(el('p',[r.level,r.subject,r.kind,r.board].filter(Boolean).join(' / '),'meta'),el('h2',r.title),el('p',r.body));const feedback=el('p');feedback.setAttribute('role','status');if(r.kind==='CBT')r.options.forEach((v,i)=>{const b=el('button',v);b.onclick=()=>feedback.textContent=(i===r.answer?'Correct. ':'Correct answer: '+r.options[r.answer]+'. ')+(r.solution||'');box.append(b)});else if(r.solution){const d=el('details');d.append(el('summary','View worked solution'),el('p',r.solution));box.append(d)}box.append(feedback);if(r.source)box.append(el('p',r.source,'muted'));if(r.url&&(/^https:\/\//i.test(r.url)||/^\/(books\.pdf|Library\/[\w%. -]+\.pdf)(#page=\d+)?$/.test(r.url))){const a=el('a','Open '+r.kind.toLowerCase()+' resource ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);addMedia(box,r)}if(r.price!=null&&r.price!=='')box.append(el('p','Price · ₦'+Number(r.price).toLocaleString(),'price'));$('reader').showModal()}
+function read(r){const box=$('reading');box.replaceChildren(el('p',[r.level,r.subject,r.kind,r.board].filter(Boolean).join(' / '),'meta'),el('h2',r.title),el('p',r.body));const feedback=el('p');feedback.setAttribute('role','status');if(r.kind==='CBT')r.options.forEach((v,i)=>{const b=el('button',v);b.onclick=()=>feedback.textContent=(i===r.answer?'Correct. ':'Correct answer: '+r.options[r.answer]+'. ')+(r.solution||'');box.append(b)});else if(r.solution){const d=el('details');d.append(el('summary','View worked solution'),el('p',r.solution));box.append(d)}box.append(feedback);if(r.source)box.append(el('p',r.source,'muted'));if(Number(r.price)>0 && (r.hasDownload||r.url)){
+ const a=el('a','Open in learner downloads →','cta');
+ a.href='/account.html?download='+encodeURIComponent(r.id);
+ box.append(el('p','Included with an active 30-day '+r.level+' subscription.'),a);
+ }else if(!(Number(r.price)>0)&&r.url&&(/^https:\/\//i.test(r.url)||/^\/(books\.pdf|Library\/[\w%. -]+\.pdf)(#page=\d+)?$/.test(r.url))){const a=el('a','Open '+r.kind.toLowerCase()+' resource ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);addMedia(box,r)}if(r.price!=null&&r.price!=='')box.append(el('p','Price · ₦'+Number(r.price).toLocaleString(),'price'));$('reader').showModal()}
 function addMedia(box,r){
  const url=new URL(r.url,location.origin);
  const drive=url.hostname==='drive.google.com' && url.pathname.match(/^\/file\/d\/([\w-]+)\//);
