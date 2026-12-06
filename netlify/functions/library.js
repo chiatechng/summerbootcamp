@@ -12,7 +12,7 @@ exports.handler = async event => {
   if(!proxyKey || !validEndpoint(url)) return reply(503,{ok:false,message:"The publishing service has not been connected."});
   let body;
   try {body=JSON.parse(event.body)} catch {return reply(400,{ok:false,message:"Invalid request."})}
-  if(!body || !["catalog","login","publish","unpublish","settings","logout","classDownloads","download"].includes(body.action))
+  if(!body || !["catalog","login","publish","unpublish","settings","logout","classDownloads","download","requestPayment","paymentQuote","requests","approvePayment","collectPayment"].includes(body.action))
     return reply(400,{ok:false,message:"Unknown action."});
   try {
     let payload={...body,proxyKey};
@@ -27,7 +27,8 @@ exports.handler = async event => {
       const levels={jss1:"JSS1",jss2:"JSS2",jss3:"JSS3",sss1:"SS1",sss2:"SS2",sss3:"SS3",college:"College"};
       if(!access.ok || !Object.hasOwn(levels,access.level) || !(Date.parse(access.expiresAt)>Date.now()))
         return reply(403,{ok:false,message:access.message||"An active 30-day class subscription is required."});
-      payload={action:body.action,id:body.id,verifiedLevel:levels[access.level],expiresAt:access.expiresAt,proxyKey};
+      if(!Array.isArray(access.subjects) || !access.email)return reply(503,{ok:false,message:"The centre must update learner subscription verification."});
+      payload={action:body.action==="download"?"subscriberDownload":"subscriberFiles",id:body.id,verifiedLevel:levels[access.level],subjects:access.subjects,email:access.email,expiresAt:access.expiresAt,proxyKey};
     }
     const data=await request(url,payload);
     if(body.action==="catalog" && Array.isArray(data.records)){

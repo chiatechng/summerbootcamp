@@ -27,11 +27,24 @@
   /* ═══════════ DOM REFS ═══════════ */
   const $ = id => document.getElementById(id);
   const el = {};
+  let rates = {};
+  const allClasses = [...CURRICULUM.classes,{id:"college",name:"College",exam:"College STEM Series"}];
+  function monthlyRate(level) {
+    if(level==="college")return rates.collegeRate ?? 20000;
+    return /^jss/.test(level) ? (rates.juniorRate ?? 5000) : (rates.seniorRate ?? 10000);
+  }
+  function returnToMaterial() {
+    const params=new URLSearchParams(location.search);
+    const id=params.get("download");
+    if(!id)return false;
+    location.replace("/?"+new URLSearchParams({material:id,level:params.get("level")||""}));
+    return true;
+  }
 
   /* ═══════════ INIT ═══════════ */
   document.addEventListener("DOMContentLoaded", () => {
     fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'catalog'})})
-      .then(r=>r.json()).then(data=>{if(data.ok && Number.isSafeInteger(data.settings?.tuition)){BOOTCAMP_CONFIG.pricePerSubject=data.settings.tuition;updateRegCost();}}).catch(()=>{});
+      .then(r=>r.json()).then(data=>{if(data.ok){rates=data.settings||{};updateRegCost();updatePaymentDetails();}}).catch(()=>{});
     cacheEls();
     bindNav();
     bindGlobal();
@@ -41,10 +54,12 @@
 
     // Determine initial view
     const hash = (location.hash || "").replace("#", "");
-    if (hash === "admin") { showView("admin"); return; }
+    if(location.pathname==="/admin/enrolment.html"){showView("admin");return;}
     if (hash === "register") { showView("register"); return; }
 
+    if(new URLSearchParams(location.search).has("download") && !new URLSearchParams(location.search).has("signin")){returnToMaterial();return;}
     if (OfflineDB.isLoggedIn()) {
+      if(returnToMaterial())return;
       scheduleExpiry();
       S.student = OfflineDB.getStudent();
       S.code    = OfflineDB.getCode();
@@ -70,7 +85,7 @@
 
   /* ═══════════ NAVIGATION ═══════════ */
   function showView(viewId) {
-    if(viewId==="dashboard" && new URLSearchParams(location.search).has("download")) S.dashTab="downloads";
+    if(viewId==="admin" && location.pathname!=="/admin/enrolment.html")return;
     S.view = viewId;
     el.views.forEach(v => v.classList.toggle("is-active", v.id === viewId + "View"));
     el.navBtns.forEach(b => b.classList.toggle("is-active", b.dataset.view === viewId));
@@ -222,9 +237,8 @@
     const pane = $("registerView");
     if (!pane) return;
 
-    const classes = [...CURRICULUM.classes, {id:"college",name:"College",exam:"College STEM Series"}];
-    const subjectsByClass = {};
-    classes.forEach(c => { subjectsByClass[c.id] = CURRICULUM.getSubjectsForClass(c.id); });
+    const classes = allClasses;
+
 
     pane.innerHTML = `
       <div class="reg-section">
@@ -273,7 +287,7 @@
 
               <div class="form-group subject-selector" id="subjectsGroup" style="display:none">
                 <label class="form-label">Select Subjects <span class="required">*</span></label>
-                <p class="form-hint" style="margin-bottom:0.75rem">Choose the subjects for this term. Your total updates after each selection.</p>
+                <p class="form-hint" style="margin-bottom:0.75rem">Choose subjects for your monthly subscription. College enrolment covers the College STEM Series.</p>
                 <div class="checkbox-grid" id="subjectCheckboxes"></div>
                 <div id="totalCostBadge" class="selection-total" style="display:none">
                   <span>Total</span>
@@ -304,9 +318,9 @@
             </div>
             <div style="margin-top:1.5rem;padding:1rem;background:rgba(0,212,160,0.07);border:1px solid rgba(0,212,160,0.2);border-radius:var(--r-md)">
               <p style="font-size:0.75rem;color:var(--clr-txt-muted)"><strong style="color:var(--clr-green)">Payment Details:</strong><br>
-              Account Name: CHIA TECH SOLUTIONS AND RESOURCES LIMITED<br>
-              Account Number: <strong style="color:var(--clr-txt)">6963021042</strong><br>
-              Bank: Moniepoint<br>
+              Account Name: <strong id="paymentAccountName"></strong><br>
+              Account Number: <strong id="paymentAccountNumber"></strong><br>
+              Bank: <strong id="paymentBank"></strong><br>
               Send receipt via WhatsApp: +234 703 768 9917<br>
               Email: chiatech01@gmail.com</p>
             </div>
@@ -315,6 +329,7 @@
       </div>
     `;
 
+    updatePaymentDetails();
     // Wire class change → show subjects
     const classSelect = $("regClass");
     if (classSelect) {
@@ -322,7 +337,7 @@
         const cid = classSelect.value;
         const group = $("subjectsGroup");
         const box = $("subjectCheckboxes");
-        if (!cid || !group || !box) return;
+        if(!cid){box.replaceChildren();group.style.display="none";updateRegCost();return;}
         const subjects = cid==="college" ? [{id:"college-stem",title:"College STEM Series",shortTitle:"College STEM Series"}] : CURRICULUM.getSubjectsForClass(cid);
         group.style.display = "block";
         box.innerHTML = subjects.map(sub => {
@@ -354,6 +369,13 @@
     if (form) form.addEventListener("submit", onRegSubmit);
   }
 
+  function updatePaymentDetails(){
+    if(!$("paymentBank"))return;
+    $("paymentBank").textContent=rates.bank||"Moniepoint";
+    $("paymentAccountNumber").textContent=rates.accountNumber||"6963021042";
+    $("paymentAccountName").textContent=rates.accountName||"CHIA TECH SOLUTIONS AND RESOURCES LIMITED";
+  }
+
   function updateRegCost() {
     const checked = document.querySelectorAll("#subjectCheckboxes input:checked").length;
     const badge = $("totalCostBadge");
@@ -361,7 +383,7 @@
     if (!badge || !amt) return;
     if (checked > 0) {
       badge.style.display = "block";
-      amt.innerHTML = "&#8358;" + (checked * BOOTCAMP_CONFIG.pricePerSubject).toLocaleString() + "/month";
+      amt.innerHTML = "&#8358;" + (checked * monthlyRate($("regClass").value)).toLocaleString() + "/month";
     } else {
       badge.style.display = "none";
       amt.textContent = "";
@@ -400,7 +422,7 @@
             <p class="sidebar-label">Navigation</p>
             ${[
               { tab:"lessons",   icon:"📚", label:"My Lessons" },
-              { tab:"tests",    label:"CBTs / Tests" },
+              { tab:"tests", icon:"📝", label:"CBTs / Tests" },
             { tab:"downloads", icon:"📥", label:"Download Notes" },
               { tab:"practice",  icon:"🎯", label:"Practice CBT" },
               { tab:"profile",   icon:"👤", label:"My Profile" }
@@ -445,6 +467,10 @@
     const container = $("dashTabContent");
     if (!container) return;
 
+    if(S.student?.classLevel==="college" && S.dashTab!=="profile"){
+      container.innerHTML='<h2>College STEM Series</h2><p>Browse College lessons, worked examples and downloads by subject.</p><a class="btn btn-primary" href="/?level=College#library">Open College library</a><section id="collegeFiles"></section>';
+      renderClassFiles($("collegeFiles"));return;
+    }
     switch (S.dashTab) {
       case "lessons":   renderLessonsTab(container, subjects); break;
       case "downloads": renderDownloadsTab(container, subjects); break;
@@ -739,7 +765,7 @@
       const heading=document.createElement("h3");
       heading.textContent="Class subscription downloads";
       const status=document.createElement("p");
-      status.textContent="Active until "+new Date(result.expiresAt).toLocaleString()+". All priced downloads for your registered class are included.";
+      status.textContent="Active until "+new Date(result.expiresAt).toLocaleString()+". Includes materials covered by your subscription.";
       section.replaceChildren(heading,status);
       const requested=new URLSearchParams(location.search).get("download");
       if(requested && !result.records.some(r=>r.id===requested))status.append(" The requested file is unavailable for this class.");
@@ -900,7 +926,14 @@
     }));
 
     const all = [
-      ...libraryResources,
+      ...libraryResources.filter(resource=>{
+        const level=S.student.classLevel;
+        const senior=level.startsWith("sss");
+        if(resource.title.includes("JSS1-JSS3"))return !senior;
+        if(resource.title.includes("Digital Technology Scheme - SS") && !resource.title.endsWith(level.slice(1).toUpperCase()))return false;
+        if(/senior|SSS1-3|Trade Subject|Exam Reference|Digital Technology/i.test(resource.title+" "+resource.type) && !senior)return false;
+        return !resource.subjects || resource.subjects.some(id=>subjects.some(s=>s.id===id));
+      }),
       ...builtIn,
       ...(Array.isArray(downloads) ? downloads : [])
     ].filter(d => {
@@ -1026,7 +1059,7 @@
           ${[
             { tab:"students", label:"👥 Students" },
             { tab:"content",  label:"📅 Weekly Content" },
-            { tab:"tests",    label:"CBTs / Tests" },
+            { tab:"tests", icon:"📝", label:"CBTs / Tests" },
             { tab:"downloads",label:"📥 Downloads" },
             { tab:"sendcode", label:"🔑 Send Code" }
           ].map(t => `<button class="admin-tab ${S.adminTab === t.tab ? "is-active" : ""}" data-tab="${t.tab}">${t.label}</button>`).join("")}
@@ -1145,7 +1178,7 @@
           <div class="form-group" style="margin-bottom:0">
             <label class="form-label" for="cClass">Class</label>
             <select class="form-control" id="cClass">
-              ${CURRICULUM.classes.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
+              ${allClasses.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0">
@@ -1235,7 +1268,7 @@
             <label class="form-label" for="tClass">Class</label>
             <select class="form-control" id="tClass">
               <option value="ALL">All Classes</option>
-              ${CURRICULUM.classes.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
+              ${allClasses.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0">
@@ -1322,7 +1355,7 @@
             <label class="form-label" for="dlClass">Class</label>
             <select class="form-control" id="dlClass">
               <option value="ALL">All Classes</option>
-              ${CURRICULUM.classes.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
+              ${allClasses.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0">
@@ -1506,6 +1539,7 @@
   function finalizeLogin(code, student) {
     if (!(Date.parse(student?.expiresAt)>Date.now())) {showToast("Subscription verification is required. Contact the centre.", "error");return;}
     OfflineDB.saveSession(code, student);
+    if(returnToMaterial())return;
     scheduleExpiry();
     S.code    = code;
     S.student = student;
@@ -1586,7 +1620,7 @@
           </p>
           <div style="background:rgba(245,166,35,0.07);border:1px solid rgba(245,166,35,0.2);border-radius:var(--r-md);padding:1rem;margin-bottom:1.5rem;font-size:0.875rem;text-align:left">
             <strong style="color:var(--clr-gold)">Next Steps:</strong><br>
-            1. Make payment (&#8358;${(subjects.length * BOOTCAMP_CONFIG.pricePerSubject).toLocaleString()}/month for ${subjects.length} subject${subjects.length > 1 ? "s" : ""})<br>
+            1. Make payment (&#8358;${(subjects.length * monthlyRate(payload.classLevel)).toLocaleString()}/month for ${subjects.length} subject${subjects.length > 1 ? "s" : ""})<br>
             2. Contact ChiaTech: +234 703 768 9917 or chiatech01@gmail.com<br>
             3. Receive your Access Code and return to enter it on the Home page
           </div>

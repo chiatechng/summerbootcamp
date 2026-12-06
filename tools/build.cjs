@@ -15,6 +15,7 @@ function copy(from,to=from) {
 function json(name,value){fs.writeFileSync(path.join(out,name),JSON.stringify(value));}
 for(const name of ['index.html','account.html','manifest.json','_headers','_redirects','css/styles.css','js/app.js','js/pwa.js','js/sheet-api.js','js/offline-db.js','js/curriculum-data.js','portal/main.js','portal/admin.js','portal/ui.css','portal/brand.webp','portal/icon-192.png','portal/icon-512.png']) copy(name);
 copy('index.html','admin/index.html');
+fs.writeFileSync(path.join(out,'admin/enrolment.html'),fs.readFileSync('account.html','utf8').replace('<head>','<head><base href="/">'));
 for(const file of ['NERDC-approved-subjects-notice.pdf','Press Release On New FG Curriculum.pdf','JSS 1 TO 3 NEW NERDC CURRICULUM SCHEME OF WORK.pdf','2026 Complete-Scheme-of-Work-JSS n SSS New Curriculum.pdf','SSS 1 TO 3 NEW APPROVED CURRICULUM SCHEME OF WORK.pdf','chiatech SENIOR SECONDARY SCHOOL subjects.pdf','SSS1-3 Scheme of Work.pdf','Solar-PV-Installation-and-Maintenance-ss1-3.pdf','WAEC COMPUTER STUDIES.pdf',...['SS1','SS2','SS3'].map(s=>'Digital-Technology-Scheme-of-work-'+s+'.pdf')])copy('Library/'+file);
 copy('Library/Approved Textbooks for Basic Education and Senior Secondary for 2026  to 2028.pdf','books.pdf');
 const context={window:{}};
