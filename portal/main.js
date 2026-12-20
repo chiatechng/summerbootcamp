@@ -26,11 +26,49 @@ function filters(){pathsUI();$('collection').textContent=(catalog.settings?.['pa
 async function load(){const turn=++generation;const current=level;$('tuition').textContent='Monthly tuition · ₦'+Number(catalog.settings?.[['juniorRate','seniorRate','collegeRate'][group]]??[5000,10000,20000][group]).toLocaleString()+(group===2?' for the College STEM Series':' per subject');$('results').replaceChildren();$('more').hidden=true;$('resultStatus').textContent='Opening collection…';try{const base=await baseRows(current);if(turn!==generation)return;rows=merged(base,catalog.records).filter(r=>r.level===level);const previous=$('subject').value;options($('subject'),['All subjects',...new Set([...(subjects[level]||[]),...rows.map(r=>r.subject)])]);if([...$('subject').options].some(o=>o.value===previous))$('subject').value=previous;count=16;list()}catch{if(turn===generation)$('resultStatus').textContent='This class has not been saved on this device. Open it once while connected.'}}
 function list(){const value=id=>$(id).value;visible=rows.filter(r=>(value('subject')==='All subjects'||r.subject===value('subject'))&&(value('term')==='All'||r.term===+value('term'))&&(value('week')==='All'||r.week===+value('week'))&&(value('board')==='All boards'||r.board===value('board'))&&(value('kind')==='All formats'||r.kind===value('kind'))).sort((a,b)=>(a.kind==='Scheme')-(b.kind==='Scheme')||a.term-b.term||a.week-b.week);
  $('practice').hidden=!visible.some(r=>r.kind==='CBT');$('practice').onclick=practice;
- $('resultStatus').textContent=visible.length?visible.length+' resources · '+level:'No published resources for this selection.';$('results').replaceChildren(...visible.slice(0,count).map(r=>{const b=el('button',null,'row');b.append(el('span',[r.subject,r.kind,(group===2?'Semester ':'Term ')+r.term,'Week '+r.week].join(' · '),'meta'),el('b',r.title+'  ↗'));b.onclick=()=>read(r);return b}));$('more').hidden=count>=visible.length}
-function read(r){const box=$('reading');box.replaceChildren(el('p',[r.level,r.subject,r.kind,r.board].filter(Boolean).join(' / '),'meta'),el('h2',r.title),el('p',r.body));const feedback=el('p');feedback.setAttribute('role','status');if(r.kind==='CBT')r.options.forEach((v,i)=>{const b=el('button',v);b.onclick=()=>feedback.textContent=(i===r.answer?'Correct. ':'Correct answer: '+r.options[r.answer]+'. ')+(r.solution||'');box.append(b)});else if(r.solution){const d=el('details');d.append(el('summary','View worked solution'),el('p',r.solution));box.append(d)}box.append(feedback);if(r.source)box.append(el('p',r.source,'muted'));if(Number(r.price)>0 && (r.hasDownload||r.url)){
+ $('resultStatus').textContent=visible.length?visible.length+' resources · '+level:'No published resources for this selection.';$('results').replaceChildren(...visible.slice(0,count).map(r=>{const b=el('button',null,'row');b.append(el('span',[r.subject,r.kind,(group===2?'Semester ':'Term ')+r.term,'Week '+r.week].join(' · '),'meta'),el('b',r.title+'  ↗'),el('small','eCatalogue ID · '+catalogueId(r),'catalogue-id'));b.onclick=()=>read(r);return b}));$('more').hidden=count>=visible.length}
+export const catalogueId=r=>'EC-'+r.id;
+function lessonLinks(r){
+ const panel=el('section',null,'lesson-links');
+ const url=new URL('/',location.origin);
+ url.search=new URLSearchParams({level:r.level,lesson:catalogueId(r)});
+ const link=el('a','eCatalogue ID · '+catalogueId(r));
+ link.href=url.href;
+ const copy=el('button','Copy lesson link');
+ const status=el('span');
+ status.setAttribute('role','status');
+ const field=el('input');
+ field.readOnly=true;
+ field.value=url.href;
+ field.hidden=true;
+ field.setAttribute('aria-label','Lesson link');
+ field.onclick=()=>field.select();
+ function manual(){
+  status.textContent='Copy the selected link below.';
+  field.hidden=false;
+  field.focus();
+  field.select();
+ }
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(url.href);status.textContent='Link copied.'}
+  catch{manual()}
+ };
+ panel.append(link,copy);
+ if(navigator.share){
+  const share=el('button','Share lesson');
+  share.onclick=async()=>{
+   try{await navigator.share({title:r.title,text:r.title+' · '+catalogueId(r),url:url.href})}
+   catch(err){if(err.name!=='AbortError')manual()}
+  };
+  panel.append(share);
+ }
+ panel.append(status,field);
+ return panel;
+}
+function read(r){const box=$('reading');box.replaceChildren(el('p',[r.level,r.subject,r.kind,r.board].filter(Boolean).join(' / '),'meta'),el('h2',r.title),lessonLinks(r),el('p',r.body));const feedback=el('p');feedback.setAttribute('role','status');if(r.kind==='CBT')r.options.forEach((v,i)=>{const b=el('button',v);b.onclick=()=>feedback.textContent=(i===r.answer?'Correct. ':'Correct answer: '+r.options[r.answer]+'. ')+(r.solution||'');box.append(b)});else if(r.solution){const d=el('details');d.append(el('summary','View worked solution'),el('p',r.solution));box.append(d)}box.append(feedback);if(r.source)box.append(el('p',r.source,'muted'));if(Number(r.price)>0 && (r.hasDownload||r.url)){
  const button=el('button','Download','cta');
  button.onclick=()=>checkout(box,r);box.append(button);
- }else if(!(Number(r.price)>0)&&r.url&&(/^https:\/\//i.test(r.url)||/^\/(books\.pdf|Library\/[\w%. -]+\.pdf)(#page=\d+)?$/.test(r.url))){const a=el('a','Open '+r.kind.toLowerCase()+' resource ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);addMedia(box,r)}if(r.price!=null&&r.price!=='')box.append(el('p','Price · ₦'+Number(r.price).toLocaleString(),'price'));$('reader').showModal()}
+ }else if(!(Number(r.price)>0)&&r.url&&(/^https:\/\//i.test(r.url)||/^\/(books\.pdf|Library\/[\w%. -]+\.pdf)(#page=\d+)?$/.test(r.url))){const a=el('a','Open '+r.kind.toLowerCase()+' resource ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);addMedia(box,r)}if(r.price!=null&&r.price!=='')box.append(el('p','Price · ₦'+Number(r.price).toLocaleString(),'price'));$('reader').showModal();$('reader').scrollTop=0}
 function checkout(box,r){
  box.replaceChildren(el('p',r.level+' / '+r.subject,'meta'),el('h2',r.title));
  const status=el('p');status.setAttribute('role','status');
@@ -77,5 +115,13 @@ function practice(){
 function draw(){const ctx=$('diagram').getContext('2d');ctx.strokeStyle='#b9ccaf';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(64,38);ctx.lineTo(64,260);ctx.lineTo(574,260);ctx.stroke();ctx.font='20px Georgia';ctx.fillStyle='#e8dcb8';ctx.fillText('y',45,42);ctx.fillText('x',577,268);ctx.setLineDash([6,7]);ctx.beginPath();ctx.moveTo(310,65);ctx.lineTo(310,260);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#efd295';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(64,260);ctx.quadraticCurveTo(310,-125,556,260);ctx.stroke();for(const t of [0,.25,.5,.75,1]){ctx.beginPath();ctx.arc(64+492*t,260-770*t*(1-t),6,0,2*Math.PI);ctx.fillStyle='#f3d599';ctx.fill()}ctx.font='italic 24px Georgia';ctx.fillText('vᵧ = 0',325,60)}
 let prompt;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});$('install').onclick=async()=>{if(prompt){await prompt.prompt();prompt=null}else{$('reading').replaceChildren(el('h2','Install A-One'),el('p','On iPhone or iPad, open in Safari, choose Share, then Add to Home Screen. On supported desktop and Android browsers, use the browser menu’s install option. Open a class while online to read its lessons offline.'));$('reader').showModal()}};$('close').onclick=()=>$('reader').close();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{addEventListener('online',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),{once:true})});
-async function start(){[subjects,extra]=await Promise.all([json('subjects'),json('extra')]);if(/^\/admin\/?(?:index\.html)?$/.test(location.pathname)){const {admin}=await import('./admin.js');admin(subjects);return}if(location.hash==='#admin'){location.replace('/admin/');return}if(['#register','#dashboard'].includes(location.hash)){location.replace('/account.html'+location.hash);return}const params=new URLSearchParams(location.search);const requested=params.get('level');if(subjects[requested]){level=requested;group=groups.findIndex(g=>g.includes(level))}settings();draw();filters();if(kinds.includes(params.get('format')))$('kind').value=params.get('format');$('more').onclick=()=>{count+=16;list()};await load();try{const fresh=await api('catalog');catalog=fresh;try{localStorage.setItem('aone-catalog',JSON.stringify(fresh))}catch{}settings();pathsUI();$('collection').textContent=(catalog.settings?.['pathTitle'+group]||paths[group][0]).toUpperCase();await load()}catch{}const material=params.get('material')||params.get('download');if(material){const item=rows.find(r=>r.id===material)||catalog.records?.find(r=>r.id===material&&!r.hidden);if(item){read(item);if(Number(item.price)>0)checkout($('reading'),item)}else $('resultStatus').textContent='This material is unavailable. Reconnect and reopen the link.'}}
+async function start(){[subjects,extra]=await Promise.all([json('subjects'),json('extra')]);if(/^\/admin\/?(?:index\.html)?$/.test(location.pathname)){const {admin}=await import('./admin.js');admin(subjects);return}if(location.hash==='#admin'){location.replace('/admin/');return}if(['#register','#dashboard'].includes(location.hash)){location.replace('/account.html'+location.hash);return}const params=new URLSearchParams(location.search);const requested=params.get('level');if(groups.flat().includes(requested)){level=requested;group=groups.findIndex(g=>g.includes(level))}settings();draw();filters();if(kinds.includes(params.get('format')))$('kind').value=params.get('format');$('more').onclick=()=>{count+=16;list()};await load();try{const fresh=await api('catalog');catalog=fresh;try{localStorage.setItem('aone-catalog',JSON.stringify(fresh))}catch{}settings();pathsUI();$('collection').textContent=(catalog.settings?.['pathTitle'+group]||paths[group][0]).toUpperCase();await load()}catch{}const lesson=params.get('lesson');
+ if(lesson){
+  const item=rows.find(r=>catalogueId(r)===lesson)||catalog.records?.find(r=>!r.hidden&&catalogueId(r)===lesson);
+  $('library').scrollIntoView();
+  if(item)read(item);
+  else $('resultStatus').textContent='This lesson is unavailable. Reconnect or check the eCatalogue link.';
+  return;
+ }
+ const material=params.get('material')||params.get('download');if(material){const item=rows.find(r=>r.id===material)||catalog.records?.find(r=>r.id===material&&!r.hidden);if(item){read(item);if(Number(item.price)>0)checkout($('reading'),item)}else $('resultStatus').textContent='This material is unavailable. Reconnect and reopen the link.'}}
 start().catch(()=>{$('resultStatus').textContent='Reconnect and reload to open the library.'});

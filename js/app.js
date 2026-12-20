@@ -280,8 +280,9 @@
                   <label class="form-label" for="regClass">Class Registering For <span class="required">*</span></label>
                   <select class="form-control" id="regClass" required>
                     <option value="">Select class</option>
-                    ${classes.map(c => `<option value="${c.id}">${c.name} (${c.exam})</option>`).join("")}
+                    ${classes.map(c => `<option value="${c.id}">${c.id==="college" ? "College" : c.name+" ("+c.exam+")"}</option>`).join("")}
                   </select>
+                  <button type="button" id="chooseCollege" class="btn btn-secondary" style="margin-top:.6rem">Register for College STEM Series</button>
                 </div>
               </div>
 
@@ -333,7 +334,15 @@
     // Wire class change → show subjects
     const classSelect = $("regClass");
     if (classSelect) {
+      $("chooseCollege").onclick = () => {
+        if (classSelect.value !== "college") {
+          classSelect.value = "college";
+          classSelect.dispatchEvent(new Event("change"));
+        }
+        classSelect.focus();
+      };
       classSelect.addEventListener("change", () => {
+        $("chooseCollege").hidden = classSelect.value === "college";
         const cid = classSelect.value;
         const group = $("subjectsGroup");
         const box = $("subjectCheckboxes");
